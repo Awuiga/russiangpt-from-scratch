@@ -1,0 +1,244 @@
+{
+  "environment": {
+    "platform": "win32",
+    "python": "3.13.2",
+    "gpu": "NVIDIA GeForce RTX 2070",
+    "cuda": "12.6",
+    "packages": {
+      "torch": "2.14.1+cu126",
+      "datasets": "5.2.0",
+      "tokenizers": "0.23.3",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.5"
+    }
+  },
+  "model": {
+    "parameters_each_attention_variant": 9002496,
+    "token_ids_shape": [
+      16,
+      256
+    ],
+    "qkv_per_projection_shape": [
+      16,
+      8,
+      256,
+      32
+    ],
+    "output_logits_shape": [
+      16,
+      256,
+      8192
+    ],
+    "attention_input": [
+      16,
+      256,
+      256
+    ],
+    "attention_output": [
+      16,
+      256,
+      256
+    ]
+  },
+  "checks": {
+    "all_seven_sources_parsed": true,
+    "formatting_preserves_tested_behavior": true,
+    "offline_preprocessing_smoke_test": true,
+    "causal_prefix_invariant": true,
+    "saved_tensors_verified_no_dataset_download": true,
+    "sdpa_cuda_autocast_operators": [
+      "aten::_scaled_dot_product_efficient_attention",
+      "aten::scaled_dot_product_attention"
+    ],
+    "equivalence_on_first_real_test_batch": {
+      "fp32_max_abs_diff": 1.9073486328125e-06,
+      "autocast_fp16_max_abs_diff": 0.001953125
+    }
+  },
+  "data": {
+    "dataset": "wikimedia/wikipedia",
+    "configuration": "20231101.ru",
+    "tokenizer_vocab_size": 8192,
+    "splits": {
+      "train": {
+        "tokens": 26799177,
+        "windows": 104684,
+        "eos_markers": 30000
+      },
+      "val": {
+        "tokens": 500000,
+        "windows": 1953,
+        "eos_markers": 540,
+        "evaluated_positions": 499968
+      },
+      "test": {
+        "tokens": 500000,
+        "windows": 1953,
+        "eos_markers": 550,
+        "evaluated_positions": 499968
+      }
+    }
+  },
+  "benchmark": {
+    "fp32_max_abs_logit_difference": 1.6689300537109375e-06,
+    "forward": {
+      "manual_ms": 13.714411999681033,
+      "sdpa_ms": 6.277059999993071,
+      "sdpa_speedup": 2.184846408939244
+    },
+    "training_step": {
+      "manual_ms": 52.67327999899862,
+      "sdpa_ms": 30.583159999514464,
+      "sdpa_speedup": 1.7222968457096932
+    },
+    "warmup_iterations": 10,
+    "forward_iterations": 50,
+    "train_iterations": 20
+  },
+  "training": {
+    "attention": "SDPA",
+    "seed": 42,
+    "from_scratch": true,
+    "steps": 10000,
+    "optimizer_updates": 10000,
+    "amp_skipped_updates": 0,
+    "first_logged_train_loss": 9.153730392456055,
+    "last_logged_train_loss": 4.3054609298706055,
+    "validation_loss": 4.167946028819282,
+    "test_loss": 4.212796096000925,
+    "test_perplexity": 67.54513870915494,
+    "wall_seconds_including_validation_and_save": 302.9637932999758,
+    "script_timings_seconds": {
+      "benchmark": 10.168829700007336,
+      "train": 302.9637932999758,
+      "evaluate": 4.672357999981614,
+      "generate": 4.231698699994013
+    }
+  },
+  "generation": {
+    "prompt_count": 4,
+    "run_count": 48,
+    "summary_by_setting": [
+      {
+        "temperature": 0.3,
+        "top_k": 10,
+        "mean_generated_tokens": 127.25,
+        "ended_at_eos": 2,
+        "repeated_trigram_fraction": 0.21554770318021202,
+        "mean_coherence": 0,
+        "mean_grammar": 0.5,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 0.3,
+        "top_k": 40,
+        "mean_generated_tokens": 147,
+        "ended_at_eos": 2,
+        "repeated_trigram_fraction": 0.21115537848605578,
+        "mean_coherence": 0,
+        "mean_grammar": 0.75,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 0.3,
+        "top_k": 100,
+        "mean_generated_tokens": 147,
+        "ended_at_eos": 2,
+        "repeated_trigram_fraction": 0.1387900355871886,
+        "mean_coherence": 0,
+        "mean_grammar": 0.75,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 0.7,
+        "top_k": 10,
+        "mean_generated_tokens": 185.5,
+        "ended_at_eos": 1,
+        "repeated_trigram_fraction": 0.09036144578313253,
+        "mean_coherence": 0.25,
+        "mean_grammar": 0.5,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 0.7,
+        "top_k": 40,
+        "mean_generated_tokens": 159,
+        "ended_at_eos": 1,
+        "repeated_trigram_fraction": 0.043478260869565216,
+        "mean_coherence": 0,
+        "mean_grammar": 0.75,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 0.7,
+        "top_k": 100,
+        "mean_generated_tokens": 190.25,
+        "ended_at_eos": 1,
+        "repeated_trigram_fraction": 0.012658227848101266,
+        "mean_coherence": 0,
+        "mean_grammar": 0.5,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 1.0,
+        "top_k": 10,
+        "mean_generated_tokens": 187.75,
+        "ended_at_eos": 1,
+        "repeated_trigram_fraction": 0.01699029126213592,
+        "mean_coherence": 0,
+        "mean_grammar": 0.5,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 1.0,
+        "top_k": 40,
+        "mean_generated_tokens": 165.5,
+        "ended_at_eos": 1,
+        "repeated_trigram_fraction": 0.0035460992907801418,
+        "mean_coherence": 0,
+        "mean_grammar": 0,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 1.0,
+        "top_k": 100,
+        "mean_generated_tokens": 195,
+        "ended_at_eos": 1,
+        "repeated_trigram_fraction": 0.0032679738562091504,
+        "mean_coherence": 0,
+        "mean_grammar": 0,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 1.3,
+        "top_k": 10,
+        "mean_generated_tokens": 161.25,
+        "ended_at_eos": 3,
+        "repeated_trigram_fraction": 0.03103448275862069,
+        "mean_coherence": 0,
+        "mean_grammar": 0,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 1.3,
+        "top_k": 40,
+        "mean_generated_tokens": 200,
+        "ended_at_eos": 0,
+        "repeated_trigram_fraction": 0.0,
+        "mean_coherence": 0,
+        "mean_grammar": 0,
+        "mean_topic": 0.25
+      },
+      {
+        "temperature": 1.3,
+        "top_k": 100,
+        "mean_generated_tokens": 200,
+        "ended_at_eos": 0,
+        "repeated_trigram_fraction": 0.0,
+        "mean_coherence": 0,
+        "mean_grammar": 0,
+        "mean_topic": 0.25
+      }
+    ]
+  }
+}

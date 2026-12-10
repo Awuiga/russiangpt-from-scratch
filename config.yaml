@@ -1,0 +1,36 @@
+# Model
+vocab_size: 8192
+embedding_dim: 256
+block_size: 256
+num_heads: 8
+num_layers: 6
+use_sdpa: true
+
+# Training
+batch_size: 16
+learning_rate: 0.0003
+batches: 10000
+max_grad_norm: 1.0
+warmup_steps: 500
+min_learning_rate: 0.00003
+lr_decay_steps: 10000
+seed: 42
+
+# Data
+dataset_name: wikimedia/wikipedia
+dataset_config: 20231101.ru
+shuffle_buffer_size: 10000
+train_articles: 30000
+val_articles: 1000
+test_articles: 1000
+max_train_tokens: 40000000
+max_val_tokens: 500000
+max_test_tokens: 500000
+
+# Checkpoint
+checkpoint_path: data/checkpoint.pt
+
+# Generation
+max_new_tokens: 200
+temperature: 0.7
+top_k: 40
