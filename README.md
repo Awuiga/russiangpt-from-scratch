@@ -1,92 +1,94 @@
 # RussianGPT from Scratch
 
-A decoder-only Transformer trained from scratch in PyTorch to continue Russian text. The project implements byte-level BPE, next-token training on Russian Wikipedia, test-set evaluation, and top-k sampling. An attention switch lets the same model use explicit causal attention or PyTorch scaled dot-product attention (SDPA).
+**Русский** · [English](README.en.md)
 
-The SDPA model completed **10,000 steps** on an RTX 2070 in **302.96 seconds** and reached **67.55 test perplexity**. On the same GPU, SDPA sped up the benchmarked training step by **1.72×**.
+Учебная GPT-модель на PyTorch, обученная с нуля продолжать русский текст. В проекте есть byte-level BPE, подготовка данных из русской Википедии, обучение предсказанию следующего токена, оценка на тестовой выборке и генерация с top-k. В одной архитектуре можно переключать ручной расчёт каузального внимания и PyTorch SDPA.
 
-## Architecture
+На **RTX 2070** модель с SDPA прошла **10 000 шагов за 302,96 секунды** и получила **test perplexity 67,55**. В бенчмарке на той же видеокарте SDPA ускорил обучающий шаг в **1,72 раза**.
+
+## Архитектура
 
 ```mermaid
 flowchart TD
-    A["Token IDs · up to 256 positions"] --> B["Token and learned position embeddings · 256"]
-    B --> C["6 decoder blocks · 8 attention heads each"]
-    C --> D["Final LayerNorm and linear projection"]
-    D --> E["Next-token logits · 8,192 vocabulary entries"]
+    A["Вход · до 256 токенов"] --> B["Эмбеддинги токенов и позиций · 256"]
+    B --> C["6 блоков Transformer · 8 голов в блоке"]
+    C --> D["LayerNorm и линейный слой"]
+    D --> E["Логиты следующего токена · словарь 8192"]
 ```
 
-Each block has two pre-normalized residual branches, causal self-attention and a GELU MLP with a 1,024-wide hidden layer. Each attention head has width 32. The manual path explicitly computes the masked scores and softmax. The SDPA path calls `torch.nn.functional.scaled_dot_product_attention` with `is_causal=True`. Both versions have **9,002,496 parameters**.
+Это decoder-only Transformer с **9 002 496 параметрами**. В каждом блоке две остаточные ветки с предварительной нормализацией. Первая выполняет каузальное self-attention, вторая — MLP с GELU и скрытым слоем шириной 1024. Ширина одной головы — 32. Ручная версия явно вычисляет оценки внимания, накладывает маску и применяет softmax. Версия SDPA вызывает `torch.nn.functional.scaled_dot_product_attention` с `is_causal=True`.
 
-## Data and training
+## Данные и обучение
 
-The preprocessing script streams `wikimedia/wikipedia`, configuration `20231101.ru`, and shuffles the source stream with seed 42 and a 10,000-article buffer. It partitions the first 32,000 streamed articles into 30,000 training, 1,000 validation, and 1,000 test articles before discarding empty texts. Byte-level BPE learns from training text only. Each encoded article is followed by `[EOS]`. The saved token streams are divided into non-overlapping windows with targets shifted by one. [Wikimedia dataset card and licensing](https://huggingface.co/datasets/wikimedia/wikipedia)
+Скрипт подготовки читает `wikimedia/wikipedia` в потоковом режиме, используя конфигурацию `20231101.ru`. После перемешивания с seed 42 и буфером на 10 000 статей он берёт 30 000 статей для обучения и по 1000 для валидации и теста, затем отбрасывает пустые тексты. Byte-level BPE обучается только на train. После каждой закодированной статьи добавляется `[EOS]`. Поток разбивается на неперекрывающиеся окна, а целевые токены сдвигаются на одну позицию. [Карточка датасета и лицензирование](https://huggingface.co/datasets/wikimedia/wikipedia)
 
-The run reused the prepared token streams.
+В эксперименте использованы уже подготовленные тензоры.
 
-| Saved split | Tokens | Complete windows |
-|---|---|---|
-| train | 26,799,177 | 104,684 |
-| val | 500,000 | 1,953 |
-| test | 500,000 | 1,953 |
+| Выборка | Токены | Полные окна |
+|---|---:|---:|
+| Train | 26 799 177 | 104 684 |
+| Validation | 500 000 | 1953 |
+| Test | 500 000 | 1953 |
 
-| Setting | Value |
+| Настройка | Значение |
 |---|---:|
 | Seed | 42 |
-| Batch size | 16 |
-| Context length | 256 |
-| SDPA training steps | 10,000 |
-| Optimizer | AdamW |
-| Peak learning rate | 0.0003 |
-| Warmup | 500 steps |
-| Final learning rate after cosine decay | 0.00003 |
-| Gradient norm limit | 1.0 |
-| CUDA training precision | FP16 autocast with GradScaler |
+| Размер батча | 16 |
+| Длина контекста | 256 |
+| Шаги обучения SDPA | 10 000 |
+| Оптимизатор | AdamW |
+| Максимальный learning rate | 0,0003 |
+| Warmup | 500 шагов |
+| Learning rate после косинусного спада | 0,00003 |
+| Ограничение нормы градиента | 1,0 |
+| Точность обучения на CUDA | FP16 autocast с GradScaler |
 
-## Results
+## Результаты
 
-| Metric | SDPA checkpoint |
-|---|---|
-| Optimizer updates | 10,000 |
-| First logged training loss (step 10) | 9.153730 |
-| Final logged training loss (step 10,000) | 4.305461 |
-| Validation loss | 4.167946 |
-| Test loss | 4.212796 |
-| Test perplexity | 67.5451 |
-| Full training command wall time | 302.96 s |
+| Метрика | SDPA |
+|---|---:|
+| Обновления оптимизатора | 10 000 |
+| Training loss на шаге 10 | 9,153730 |
+| Training loss на шаге 10 000 | 4,305461 |
+| Validation loss | 4,167946 |
+| Test loss | 4,212796 |
+| Test perplexity | 67,5451 |
+| Полное время запуска `train.py` | 302,96 с |
 
-After training, validation and test cross-entropy were reproduced from the saved checkpoint over all complete windows in each split. Test perplexity is `exp(test_loss)`. Wall time includes startup, data loading, training, validation, and checkpoint saving. [Exact metrics and environment](reports/metrics.json)
+Повторная оценка сохранённых весов воспроизвела validation и test loss на всех полных окнах соответствующих выборок. Perplexity рассчитана как `exp(test_loss)`. Время прогона включает запуск, загрузку данных, обучение, валидацию и сохранение весов. [Точные метрики и окружение](reports/metrics.json)
 
-### Training curves
+### Графики обучения
 
-The raw training series contains 1,000 logged batches, one every 10 steps. The smoothed series is a centered 31-point moving average.
+Training loss записывался каждые 10 шагов. Светлая линия показывает значения на отдельных батчах, тёмная — центрированное скользящее среднее по 31 замеру.
 
-[![Training loss with raw batches and a moving average](reports/training_loss.png)](reports/training_loss.png)
+[![Training loss по батчам и скользящее среднее](reports/training_loss.png)](reports/training_loss.png)
 
-[![Learning rate showing warmup followed by cosine decay](reports/learning_rate.png)](reports/learning_rate.png)
+[![Расписание learning rate с разогревом и косинусным спадом](reports/learning_rate.png)](reports/learning_rate.png)
 
-[Training history CSV](reports/training_history.csv)
+[История обучения в CSV](reports/training_history.csv)
 
-### Manual Attention vs. SDPA
+### Manual Attention и SDPA
 
-The benchmark uses the full model with identical weights and inputs of shape `[16, 256]`. It performs 10 warmup iterations and measures 50 forward passes or 20 training steps per implementation. The training step includes the backward pass, gradient clipping, and AdamW update. CUDA timings use FP16 autocast and synchronization.
+В бенчмарке обе версии используют одинаковые веса и вход размера `[16, 256]`. После 10 разогревочных итераций замеряются 50 прямых проходов или 20 обучающих шагов для каждой версии. Обучающий шаг включает обратный проход, ограничение нормы градиента и обновление AdamW. Замеры синхронизируются с GPU и выполняются с FP16 autocast.
 
-| Measurement | Manual Attention | SDPA | SDPA speedup |
-|---|---|---|---|
-| Forward pass | 13.714 ms | 6.277 ms | 2.18× |
-| Training step | 52.673 ms | 30.583 ms | 1.72× |
+| Замер | Manual Attention | SDPA | Ускорение SDPA |
+|---|---:|---:|---:|
+| Прямой проход | 13,714 мс | 6,277 мс | 2,18× |
+| Обучающий шаг | 52,673 мс | 30,583 мс | 1,72× |
 
-The benchmark measured a maximum absolute FP32 logit difference of **1.67 × 10⁻⁶**. The SDPA model was the one trained from scratch. [Verification protocol](reports/report.md)
+Максимальная абсолютная разница FP32 logits в бенчмарке составила **1,67 × 10⁻⁶**. Полный цикл обучения с нуля пройден с SDPA. [Подробный отчёт о проверке](reports/report.md)
 
-[![Forward pass latency by attention implementation](reports/forward.png)](reports/forward.png)
+[![Время прямого прохода для Manual Attention и SDPA](reports/forward.png)](reports/forward.png)
 
-[![Training step latency by attention implementation](reports/training_step.png)](reports/training_step.png)
+[![Время обучающего шага для Manual Attention и SDPA](reports/training_step.png)](reports/training_step.png)
 
-### Russian generation
+### Генерация на русском
 
-The sweep evaluated temperatures `0.3`, `0.7`, `1.0`, and `1.3` against top-k values `10`, `40`, and `100` on four fixed Russian prompts. Each run resets seed 42 and generates up to 200 new tokens. All 48 outputs are available, including short, repetitive, and off-topic continuations. [Generation comparison](reports/generation_comparison.md) · [All 48 outputs](reports/generation.json)
+Проверены temperature `0.3`, `0.7`, `1.0`, `1.3` и top-k `10`, `40`, `100` на четырёх фиксированных промптах. Каждый запуск использует seed 42 и лимит 200 новых токенов. Сохранены все 48 ответов, включая короткие, повторяющиеся и ушедшие от темы. [Сравнение генераций](reports/generation_comparison.md) · [Все 48 ответов](reports/generation.json)
 
-Lower temperatures produced recognizable Wikipedia-style phrases alongside repeated clauses, dates, and headings. Higher temperatures often reduced word-trigram repetition while introducing malformed words and less coherent sentences. Across the four prompts, every setting produced off-topic or grammatically broken continuations.
+При низкой температуре модель чаще воспроизводила энциклопедические обороты, повторяющиеся даты и заголовки. При повышении температуры дословных повторов часто становилось меньше, а выдуманные слова и ломаные фразы встречались чаще. У каждого набора настроек нашлись ответы с грамматическими ошибками или уходом от темы.
 
-The stock prompt and default sampling parameters (`temperature=0.7`, `top_k=40`) produced the following continuation.
+Ниже вывод штатного скрипта с настройками `temperature=0.7` и `top_k=40`.
 
 > История Российской империи начинается с 1780 года.
 >
@@ -110,13 +112,13 @@ The stock prompt and default sampling parameters (`temperature=0.7`, `top_k=40`)
 > Ссылки
 >  Официальный сайт деревни Здайский сельсовет на сайте
 
-### Limitations
+### Ограничения
 
-RussianGPT is a small next-token model trained on Wikipedia. It can imitate fragments of encyclopedic prose and also produce broken sentences, loops, abrupt endings, or unsupported factual claims. The evaluation covers one trained checkpoint, four prompts, and one generation seed. The outputs show how the sampler behaved in this run.
+RussianGPT обучалась продолжать текст Википедии. Модель может имитировать энциклопедический стиль, а также повторяться, обрывать предложения, терять тему и выдумывать факты. Эксперимент охватывает один checkpoint, четыре промпта и один seed генерации.
 
-## Reproduce the workflow
+## Запуск на Windows
 
-The run used Windows, Python 3.13.2, PyTorch 2.14.1+cu126, and an RTX 2070. Install a PyTorch build compatible with your CUDA setup before the other requirements if you want to use a GPU. [PyTorch installation instructions](https://pytorch.org/get-started/locally/)
+Эксперимент выполнен на RTX 2070 с Python 3.13.2 и PyTorch 2.14.1+cu126. Для запуска на GPU сначала установите сборку PyTorch, совместимую с вашей версией CUDA. [Установка PyTorch](https://pytorch.org/get-started/locally/)
 
 ```powershell
 git clone https://github.com/Awuiga/russiangpt-from-scratch.git
@@ -131,12 +133,12 @@ python src/evaluate.py
 python src/generate.py
 ```
 
-`data.py` prepares the tokenizer and tensors in `data/`. Reuse these files if they are already available. `train.py` writes `data/checkpoint.pt` and resumes if the checkpoint already exists. Choose a new checkpoint path or preserve the previous checkpoint elsewhere before starting a fresh run. The same checkpoint path is used for evaluation and generation. Sampling settings are in `config.yaml`, and the default prompt is defined in `src/generate.py`. Data, tokenizer, and weights are produced locally.
+`data.py` создаёт токенизатор и тензоры в `data/`. Если файлы уже готовы, используйте их повторно. `train.py` сохраняет результат в `data/checkpoint.pt` и продолжает обучение из этого файла, если он существует. Чтобы начать с нуля, укажите новый путь или перенесите старый checkpoint. Скрипты оценки и генерации используют тот же путь. Параметры генерации находятся в `config.yaml`, а промпт по умолчанию задан в `src/generate.py`. Данные, токенизатор и веса создаются локально.
 
-| Path | Purpose |
+| Путь | Назначение |
 |---|---|
-| `src/data.py`, `src/dataset.py` | Stream articles, train BPE, and build next-token windows |
-| `src/model.py` | Decoder and both attention implementations |
-| `src/train.py`, `src/evaluate.py` | Train the model and evaluate held-out test data |
-| `src/benchmark.py`, `src/generate.py` | Benchmark attention and sample continuations |
-| `reports/` | Metrics, charts, and sampling study |
+| `src/data.py`, `src/dataset.py` | Потоковая подготовка статей, обучение BPE, окна для предсказания токенов |
+| `src/model.py` | Декодер и две реализации внимания |
+| `src/train.py`, `src/evaluate.py` | Обучение и оценка на тестовой выборке |
+| `src/benchmark.py`, `src/generate.py` | Замеры внимания и продолжение текста |
+| `reports/` | Метрики, графики и сравнение генераций |
