@@ -5,7 +5,7 @@ import yaml
 from tokenizers import Tokenizer
 from model import LanguageModel
 
-with open('config.yaml', encoding='utf-8') as file:
+with open('config.yaml', encoding = 'utf-8')as file:
     config = yaml.safe_load(file)
 
 vocab_size = config['vocab_size']
@@ -31,16 +31,18 @@ device = 'cuda' if torch.cuda.is_available() else 'cpu'
 torch.manual_seed(seed)
 
 model = LanguageModel(
-    vocab_size,
-    embedding_dim,
-    block_size,
-    num_heads,
-    num_layers,
-    use_sdpa=use_sdpa,
-).to(device)
+        vocab_size,
+        embedding_dim,
+        block_size,
+        num_heads,
+        num_layers,
+        use_sdpa = use_sdpa
+    ).to(device)
 
 checkpoint = torch.load(
-    config['checkpoint_path'], map_location=device, weights_only=True
+    config['checkpoint_path'],
+    map_location = device,
+    weights_only = True
 )
 
 model.load_state_dict(checkpoint['model_state_dict'])
@@ -51,9 +53,11 @@ tokenizer = Tokenizer.from_file('data/tokenizer.json')
 prompt = 'История Российской империи начинается'
 
 prompt_id = tokenizer.encode(prompt).ids
-input_ids = torch.tensor(prompt_id, dtype=torch.long, device=device).unsqueeze(
-    0
-)
+input_ids = torch.tensor(
+    prompt_id,
+    dtype = torch.long,
+    device = device
+).unsqueeze(0)
 
 eos_id = tokenizer.token_to_id('[EOS]')
 
@@ -63,14 +67,12 @@ with torch.no_grad():
         logits = model(input_context)
         logits = logits[:, -1, :]
         new_logits = logits / temperature
-        values, _ = torch.topk(new_logits, k=top_k)
+        values, _ = torch.topk(new_logits, k = top_k)
         threshold = values[:, -1:]
-        new_logits = new_logits.masked_fill(
-            new_logits < threshold, float('-inf')
-        )
-        probs = F.softmax(new_logits, dim=-1)
-        next_token = torch.multinomial(probs, num_samples=1)
-        input_ids = torch.cat([input_ids, next_token], dim=-1)
+        new_logits = new_logits.masked_fill(new_logits < threshold, float('-inf'))
+        probs = F.softmax(new_logits, dim = -1)
+        next_token = torch.multinomial(probs, num_samples = 1)
+        input_ids = torch.cat([input_ids, next_token], dim = -1)
         if next_token.item() == eos_id:
             break
 input_ids = input_ids.squeeze(0)

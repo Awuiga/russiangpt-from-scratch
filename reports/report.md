@@ -1,5 +1,9 @@
 # RussianGPT test report
 
+**Author’s experiment.** Awuiga wrote the [seven source modules](../src/), including the [benchmark](../src/benchmark.py) that compares logits, forward passes and training steps for manual attention and SDPA.
+
+**Execution and additional checks.** Codex ran the benchmark and training following the author’s design, checked causality and CUDA operations, evaluated the saved checkpoint and compared 48 generations. The figures and data in this report come from those runs.
+
 ## Environment and protocol
 
 Windows · Python 3.13.2 · PyTorch 2.14.1+cu126 · CUDA 12.6 · NVIDIA GeForce RTX 2070.
@@ -12,7 +16,7 @@ The original saved tokenizer and token tensors were checked without downloading 
 | val | 500,000 | 1,953 |
 | test | 500,000 | 1,953 |
 
-All seven source files parsed and passed Ruff's PEP 8 checks. Reformatting preserved the syntax tree tested at runtime. The only functional fix changed `evaluate.py` to read `model_state_dict` from the loaded checkpoint. Unused-import checks flagged no imports.
+All seven files retain the author’s formatting. Six match the original files byte for byte. The only change is one line in `evaluate.py` that reads `model_state_dict` from the loaded checkpoint instead of the YAML configuration. The source matches the experimental copy.
 
 ## Model and attention
 

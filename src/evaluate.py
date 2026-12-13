@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader
 from dataset import LanguageModelDataset
 from model import LanguageModel
 
-with open('config.yaml', encoding='utf-8') as file:
+with open('config.yaml', encoding = 'utf-8')as file:
     config = yaml.safe_load(file)
 
 vocab_size = config['vocab_size']
@@ -28,22 +28,28 @@ model = LanguageModel(
     block_size,
     num_heads,
     num_layers,
-    use_sdpa=use_sdpa,
+    use_sdpa = use_sdpa
 ).to(device)
 
 checkpoint = torch.load(
-    config['checkpoint_path'], map_location=device, weights_only=True
+    config['checkpoint_path'],
+    map_location = device,
+    weights_only = True
 )
 
 model.load_state_dict(checkpoint['model_state_dict'])
 
 model.eval()
 
-test_ids = torch.load('data/test_ids.pt', weights_only=True)
+test_ids = torch.load('data/test_ids.pt', weights_only = True)
 
 test_dataset = LanguageModelDataset(test_ids, block_size)
 
-test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
+test_loader = DataLoader(
+    test_dataset,
+    batch_size = batch_size,
+    shuffle = False
+)
 
 criterion = nn.CrossEntropyLoss()
 test_tokens = 0
@@ -55,7 +61,9 @@ with torch.no_grad():
         targets = targets.to(device)
 
         with torch.autocast(
-            device_type=device, dtype=torch.float16, enabled=use_amp
+            device_type = device,
+            dtype = torch.float16,
+            enabled = use_amp
         ):
             logits = model(input_ids)
             logits = logits.reshape(-1, vocab_size)
@@ -65,4 +73,7 @@ with torch.no_grad():
             test_tokens += targets.numel()
     avg_test_loss = test_loss / test_tokens
     perplexity = math.exp(avg_test_loss)
-print('avg_test_loss', avg_test_loss, 'perplexity', perplexity)
+print(
+    'avg_test_loss', avg_test_loss,
+    'perplexity', perplexity
+)

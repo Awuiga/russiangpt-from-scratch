@@ -4,7 +4,13 @@
 
 A decoder-only Transformer trained from scratch in PyTorch to continue Russian text. The project implements byte-level BPE, next-token training on Russian Wikipedia, test-set evaluation, and top-k sampling. An attention switch lets the same model use explicit causal attention or PyTorch scaled dot-product attention (SDPA).
 
-The SDPA model completed **10,000 steps** on an RTX 2070 in **302.96 seconds** and reached **67.55 test perplexity**. On the same GPU, SDPA sped up the benchmarked training step by **1.72×**.
+## My experiment
+
+I wrote the [seven source files](src/). In [benchmark.py](src/benchmark.py), I compare manual attention and SDPA with identical weights and inputs. The script measures logit differences, forward latency and training step time. On an RTX 2070, SDPA sped up the training step by **1.72×**.
+
+## Additional run with Codex
+
+Following my experimental design, Codex ran the benchmark and training, evaluated the saved weights again and compared 48 Russian continuations. The SDPA model completed **10,000 steps in 302.96 seconds** and reached **67.55 test perplexity**. [Full test report](reports/report.md)
 
 ## Architecture
 
@@ -43,7 +49,7 @@ The run reused the prepared token streams.
 | Gradient norm limit | 1.0 |
 | CUDA training precision | FP16 autocast with GradScaler |
 
-## Results
+## Results of the Codex run
 
 | Metric | SDPA checkpoint |
 |---|---|
@@ -67,7 +73,7 @@ The raw training series contains 1,000 logged batches, one every 10 steps. The s
 
 [Training history CSV](reports/training_history.csv)
 
-### Manual Attention vs. SDPA
+### My manual attention and SDPA benchmark
 
 The benchmark uses the full model with identical weights and inputs of shape `[16, 256]`. It performs 10 warmup iterations and measures 50 forward passes or 20 training steps per implementation. The training step includes the backward pass, gradient clipping, and AdamW update. CUDA timings use FP16 autocast and synchronization.
 
@@ -82,7 +88,7 @@ The benchmark measured a maximum absolute FP32 logit difference of **1.67 × 10�
 
 [![Training step latency by attention implementation](reports/training_step.png)](reports/training_step.png)
 
-### Russian generation
+### Additional Russian generation study
 
 The sweep evaluated temperatures `0.3`, `0.7`, `1.0`, and `1.3` against top-k values `10`, `40`, and `100` on four fixed Russian prompts. Each run resets seed 42 and generates up to 200 new tokens. All 48 outputs are available, including short, repetitive, and off-topic continuations. [Generation comparison](reports/generation_comparison.md) · [All 48 outputs](reports/generation.json)
 
@@ -116,13 +122,13 @@ The stock prompt and default sampling parameters (`temperature=0.7`, `top_k=40`)
 
 RussianGPT is a small next-token model trained on Wikipedia. It can imitate fragments of encyclopedic prose and also produce broken sentences, loops, abrupt endings, or unsupported factual claims. The evaluation covers one trained checkpoint, four prompts, and one generation seed. The outputs show how the sampler behaved in this run.
 
-## Reproduce the workflow
+## Run on Windows
 
 The run used Windows, Python 3.13.2, PyTorch 2.14.1+cu126, and an RTX 2070. Install a PyTorch build compatible with your CUDA setup before the other requirements if you want to use a GPU. [PyTorch installation instructions](https://pytorch.org/get-started/locally/)
 
 ```powershell
 git clone https://github.com/Awuiga/russiangpt-from-scratch.git
-cd russiangpt-from-scratch
+Set-Location russiangpt-from-scratch
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -134,6 +140,8 @@ python src/generate.py
 ```
 
 `data.py` prepares the tokenizer and tensors in `data/`. Reuse these files if they are already available. `train.py` writes `data/checkpoint.pt` and resumes if the checkpoint already exists. Choose a new checkpoint path or preserve the previous checkpoint elsewhere before starting a fresh run. The same checkpoint path is used for evaluation and generation. Sampling settings are in `config.yaml`, and the default prompt is defined in `src/generate.py`. Data, tokenizer, and weights are produced locally.
+
+The benchmark uses random inputs and runs without a dataset. Each call to `generate.py` produces one continuation. The results of the separate 48-sample study are in `reports/`.
 
 | Path | Purpose |
 |---|---|
